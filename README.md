@@ -1,7 +1,7 @@
 # claude-talk
 
 Make Claude Code **speak its responses** aloud on macOS, with a global panic key
-to cut speech off and a toggle between a short (3-sentence) and full read.
+to cut speech off and a toggle that cycles short (3-sentence) → full → off.
 
 Uses the built-in macOS `say` command — no network, no external TTS service.
 
@@ -80,7 +80,7 @@ local SPEAK = "<PY> <REPO>/speak.py"   -- substitute your values
 hs.hotkey.bind({ "alt", "shift" }, "F2", function()  -- stop speech
   hs.execute(SPEAK .. " stop")
 end)
-hs.hotkey.bind({ "alt", "shift" }, "F3", function()  -- toggle short/full
+hs.hotkey.bind({ "alt", "shift" }, "F3", function()  -- cycle short/full/off
   hs.execute(SPEAK .. " mode toggle")
 end)
 ```
@@ -99,7 +99,7 @@ $SPEAK stop            # cancel current speech
 $SPEAK mode short      # speak only the first 3 sentences (default)
 $SPEAK mode full       # speak the whole response
 $SPEAK mode off        # mute entirely
-$SPEAK mode toggle     # flip short <-> full (spoken confirmation)
+$SPEAK mode toggle     # cycle short -> full -> off (spoken confirmation)
 $SPEAK status          # print the current mode
 ```
 

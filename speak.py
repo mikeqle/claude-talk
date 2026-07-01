@@ -5,7 +5,8 @@ Subcommands:
   speak            Read the Stop-hook JSON payload from stdin, extract the last
                    assistant message, clean it up, and speak it (detached).
   stop             Cancel any speech currently playing.
-  mode MODE        Set verbosity: short | full | off | toggle | status.
+  mode MODE        Set verbosity: short | full | off | status, or
+                   toggle to cycle short -> full -> off -> short.
   status           Print the current mode.
 
 State lives in ~/.claude/speak/:
@@ -30,7 +31,8 @@ MAX_SENTENCES = 3
 STATE_DIR = os.path.expanduser("~/.claude/speak")
 MODE_FILE = os.path.join(STATE_DIR, "mode")
 PID_FILE = os.path.join(STATE_DIR, "speak.pid")
-VALID_MODES = ("short", "full", "off")
+VALID_MODES = ("short", "full", "off")  # also the toggle cycle order
+MODE_SPEECH = {"short": "short read", "full": "full read", "off": "speech off"}
 
 
 # ---------------------------------------------------------------------------
@@ -199,10 +201,11 @@ def do_speak():
 def do_mode(arg):
     if arg == "toggle":
         current = get_mode()
-        new = "short" if current == "full" else "full"
+        idx = VALID_MODES.index(current) if current in VALID_MODES else -1
+        new = VALID_MODES[(idx + 1) % len(VALID_MODES)]  # short -> full -> off
         set_mode(new)
         # brief spoken confirmation (not tracked; short and harmless)
-        subprocess.Popen(["say", "-v", VOICE, f"{new} read"],
+        subprocess.Popen(["say", "-v", VOICE, MODE_SPEECH[new]],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         print(new)
