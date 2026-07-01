@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import json
+import time
 import signal
 import subprocess
 
@@ -148,6 +149,25 @@ def clean_for_speech(text):
     return text
 
 
+def wait_for_last_text(transcript_path, tries=15, interval=0.1):
+    """Poll the transcript until the last assistant text stops changing.
+
+    The Stop hook can fire a beat before Claude Code finishes flushing the
+    final assistant message to the JSONL. A naive read then returns the
+    previous text block (e.g. pre-tool-call preamble) instead of the real
+    closing message. Wait until two consecutive reads agree, so a late flush
+    of the final block is picked up. Caps at tries*interval seconds.
+    """
+    prev = None
+    for _ in range(tries):
+        cur = last_assistant_text(transcript_path)
+        if cur and cur == prev:
+            return cur
+        prev = cur
+        time.sleep(interval)
+    return prev or ""
+
+
 def first_sentences(text, n):
     sentences = [s for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
     return " ".join(sentences[:n]).strip()
@@ -169,7 +189,7 @@ def do_speak():
     transcript = os.path.expanduser(transcript) if transcript else ""
     if not transcript or not os.path.exists(transcript):
         return
-    text = clean_for_speech(last_assistant_text(transcript))
+    text = clean_for_speech(wait_for_last_text(transcript))
     if mode == "short":
         text = first_sentences(text, MAX_SENTENCES)
     if text:
